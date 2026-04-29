@@ -1,13 +1,22 @@
 file(GLOB HEADERS "include/hive/plugins/sql_serializer/*.hpp")
 
-SET (ORIGINAL_LIB_SUFFIXES ${CMAKE_FIND_LIBRARY_SUFFIXES})
-set (CMAKE_FIND_LIBRARY_SUFFIXES .a)
+IF( APPLE )
+  # Homebrew ships only the shared libpqxx, and the static build is not needed on macOS (it links libc++, not libstdc++)
+  FIND_LIBRARY(PQXX_LIB pqxx REQUIRED)
+ELSE()
+  SET (ORIGINAL_LIB_SUFFIXES ${CMAKE_FIND_LIBRARY_SUFFIXES})
+  set (CMAKE_FIND_LIBRARY_SUFFIXES .a)
 
-FIND_LIBRARY(PQXX_LIB pqxx REQUIRED) #Static version is preferred over shared one to eliminate libstdc++ runtime deps
+  FIND_LIBRARY(PQXX_LIB pqxx REQUIRED) #Static version is preferred over shared one to eliminate libstdc++ runtime deps
 
-SET (CMAKE_FIND_LIBRARY_SUFFIXES ${ORIGINAL_LIB_SUFFIXES})
+  SET (CMAKE_FIND_LIBRARY_SUFFIXES ${ORIGINAL_LIB_SUFFIXES})
+ENDIF()
 
 FIND_LIBRARY(PQ_LIB pq REQUIRED)
+
+# Homebrew does not put its headers in the compiler's default search paths, unlike /usr/include on Linux.
+GET_FILENAME_COMPONENT(PQXX_LIB_DIR "${PQXX_LIB}" DIRECTORY)
+FIND_PATH(PQXX_INCLUDE_DIR pqxx/pqxx HINTS "${PQXX_LIB_DIR}/../include" REQUIRED)
 
 # hived builds this plugin in its own tree, where PostgreSQL_INCLUDE_DIRS is not set; indexes_controler.cpp
 # and operation_stage.cpp use libpq directly for COPY FREEZE
@@ -62,7 +71,7 @@ ENDIF()
 target_include_directories(
     sql_serializer_plugin
     PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include"
-    PRIVATE "${PostgreSQL_INCLUDE_DIRS}" "${PQ_INCLUDE_DIR}" "${HAF_DIRECTORY}/common_includes/include" "${HAF_DIRECTORY}/src/transaction_controllers/include"
+    PRIVATE "${PostgreSQL_INCLUDE_DIRS}" "${PQ_INCLUDE_DIR}" "${PQXX_INCLUDE_DIR}" "${HAF_DIRECTORY}/common_includes/include" "${HAF_DIRECTORY}/src/transaction_controllers/include"
 )
 
 if( CLANG_TIDY_EXE )

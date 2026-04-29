@@ -24,7 +24,10 @@ MACRO( ADD_RUNTIME_LOADED_LIB )
     # and both run an exit-time destructor on it - double destruction, observed as
     # "corrupted double-linked list"/SIGABRT of the backend at connection exit.
     # Only the module's own object files (the PG entry points) stay exported.
-    TARGET_LINK_OPTIONS( ${target_name} PRIVATE "LINKER:--exclude-libs,ALL" )
+    # --exclude-libs is a GNU ld option that Apple's linker rejects.
+    IF( NOT APPLE )
+        TARGET_LINK_OPTIONS( ${target_name} PRIVATE "LINKER:--exclude-libs,ALL" )
+    ENDIF()
 
     # In hive's shared-library variant fc and hive_protocol are shared libraries, which both modules load once.
     # The module finds them through its RPATH, which (unlike RUNPATH) also leads the libraries it loads to the ones
@@ -41,6 +44,10 @@ MACRO( ADD_RUNTIME_LOADED_LIB )
 
     ADD_POSTGRES_INCLUDES( ${target_name} )
     ADD_POSTGRES_LIBRARIES( ${target_name} )
+
+    IF( APPLE )
+        TARGET_LINK_OPTIONS( ${target_name} PRIVATE -Wl,-undefined,dynamic_lookup )
+    ENDIF()
 
     TARGET_LINK_LIBRARIES( ${target_name} PUBLIC ${LIBRARY_LINK_WITH} )
 ENDMACRO()
@@ -61,6 +68,10 @@ MACRO( ADD_LOADTIME_LOADED_LIB )
     ADD_POSTGRES_INCLUDES( ${target_name} )
     ADD_POSTGRES_INCLUDES( ${test_lib} )
     ADD_POSTGRES_LIBRARIES( ${target_name} )
+
+    IF( APPLE )
+        TARGET_LINK_OPTIONS( ${target_name} PRIVATE -Wl,-undefined,dynamic_lookup )
+    ENDIF()
 
     TARGET_LINK_LIBRARIES( ${target_name} PUBLIC ${LIBRARY_LINK_WITH} )
     TARGET_LINK_LIBRARIES( ${test_lib} PUBLIC ${LIBRARY_LINK_WITH} )
