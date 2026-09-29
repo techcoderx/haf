@@ -530,7 +530,8 @@ BEGIN
                     t.timestamp,
                     t.body_value,
                     jsonb_build_object(''type'', replace(ot.name, ''hive::protocol::'', ''''), ''value'', t.body_value) AS body,
-                    t.custom_json_type_id
+                    t.custom_json_type_id,
+                    t.op_pos_real
                   FROM (
                     SELECT
                       ho.id,
@@ -539,7 +540,8 @@ BEGIN
                       ho.op_type_id,
                       b.created_at AS timestamp,
                       ho.body_value,
-                      ho.custom_json_type_id
+                      ho.custom_json_type_id,
+                      ho.op_pos_real
                     FROM hafd.operations ho
                     JOIN hafd.blocks b ON b.num = hafd.operation_id_to_block_num( ho.id )
                     WHERE %s
@@ -551,7 +553,8 @@ BEGIN
                       o.op_type_id,
                       b.created_at AS timestamp,
                       o.body_value,
-                      o.custom_json_type_id
+                      o.custom_json_type_id,
+                      o.op_pos_real
                     FROM hafd.operations_reversible o
                     JOIN hafd.blocks_reversible b ON b.num = hafd.operation_id_to_block_num( o.id ) AND b.fork_id = o.fork_id
                     WHERE %s AND %s
@@ -575,7 +578,8 @@ BEGIN
                         b.created_at timestamp,
                         ho.body_value,
                         jsonb_build_object(''type'', replace(ot.name, ''hive::protocol::'', ''''), ''value'', ho.body_value) AS body,
-                        ho.custom_json_type_id
+                        ho.custom_json_type_id,
+                        ho.op_pos_real
                     FROM hafd.operations ho
                     JOIN hafd.blocks b ON b.num = hafd.operation_id_to_block_num(ho.id)
                     JOIN hafd.operation_types ot ON ot.id = ho.op_type_id
@@ -614,7 +618,8 @@ BEGIN
                     t.op_type_id,
                     t.body_value,
                     jsonb_build_object(''type'', replace(ot.name, ''hive::protocol::'', ''''), ''value'', t.body_value) AS body,
-                    t.custom_json_type_id
+                    t.custom_json_type_id,
+                    t.op_pos_real
                   FROM (
                     SELECT 0 AS leg,
                       ho.id,
@@ -623,6 +628,7 @@ BEGIN
                       ho.op_type_id,
                       ho.body_value,
                       ho.custom_json_type_id,
+                      ho.op_pos_real,
                       NULL::BIGINT AS fork_id
                     FROM hafd.operations ho
                     UNION ALL
@@ -633,6 +639,7 @@ BEGIN
                       o.op_type_id,
                       o.body_value,
                       o.custom_json_type_id,
+                      o.op_pos_real,
                       o.fork_id
                     FROM hafd.operations_reversible o
                 ) t
@@ -651,7 +658,8 @@ BEGIN
                     ho.op_type_id,
                     ho.body_value,
                     jsonb_build_object(''type'', replace(ot.name, ''hive::protocol::'', ''''), ''value'', ho.body_value) AS body,
-                    ho.custom_json_type_id
+                    ho.custom_json_type_id,
+                    ho.op_pos_real
                   FROM hafd.operations ho
                   JOIN hafd.operation_types ot ON ot.id = ho.op_type_id
                   WHERE %s
@@ -687,7 +695,8 @@ EXECUTE format(
             b.created_at timestamp,
             ho.body_value,
             jsonb_build_object(''type'', replace(ot.name, ''hive::protocol::'', ''''), ''value'', ho.body_value) AS body,
-            ho.custom_json_type_id
+            ho.custom_json_type_id,
+            ho.op_pos_real
         FROM hafd.operations ho
         JOIN hafd.blocks b ON b.num = hafd.operation_id_to_block_num(ho.id)
         JOIN hafd.operation_types ot ON ot.id = ho.op_type_id
@@ -723,7 +732,8 @@ EXECUTE format(
             ho.op_type_id,
             ho.body_value,
             jsonb_build_object(''type'', replace(ot.name, ''hive::protocol::'', ''''), ''value'', ho.body_value) AS body,
-            ho.custom_json_type_id
+            ho.custom_json_type_id,
+            ho.op_pos_real
         FROM hafd.operations ho
         JOIN hafd.operation_types ot ON ot.id = ho.op_type_id
         ;', __schema
